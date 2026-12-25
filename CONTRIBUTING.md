@@ -57,7 +57,7 @@ The algebraic property tests are structured as mathematical theorems — each te
 - Every new feature needs test coverage — aim for algebraic property tests, not just example tests.
 - Use conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
 - Zero `unsafe` code. This is a safety-critical library.
-- i32 for coordinates. The norm uses i64 intermediates and returns u64. This gives 26 bits of headroom at radius 4096.
+- i32 for coordinates. The norm returns u64 and never overflows. Operators panic rather than wrap.
 
 ## Architecture
 
@@ -65,12 +65,12 @@ The algebraic property tests are structured as mathematical theorems — each te
 
 - **`E12`** — Eisenstein integer `a + bω`. Supports `+`, `-`, `*`, conjugation, D₆ rotations, Euclidean division, GCD, divisibility checking.
 - **`HexDisk`** — Bounded hexagonal region. Iterable. `3R² + 3R + 1` vertices at radius R.
-- **`EisensteinTriple`** — Parametric triples `(a, b, c)` with `a² - ab + b² = c²`. ~6.8× denser than Pythagorean triples.
+- **`EisensteinTriple`** — Parametric triples `(a, b, c)` with `a² - ab + b² = c²`. About 1.7× as many as Pythagorean triples.
 
 ### Key Design Decisions
 
 1. **Integer-only arithmetic.** No floats in the core. The norm `a² - ab + b²` is always exact. This is the whole point.
-2. **`i32` coordinates.** Large enough for practical use (±2 billion), small enough that `i64` intermediates never overflow.
+2. **`i32` coordinates.** Large enough for practical use (±2 billion). Intermediates use `i64` or `i128`.
 3. **`u64` norm.** The norm is always non-negative. `u64` makes this a type-level guarantee.
 4. **Optional `snap` feature.** Angle snapping requires trig, which needs `libm`. It's behind a feature flag so the core crate stays dependency-free.
 

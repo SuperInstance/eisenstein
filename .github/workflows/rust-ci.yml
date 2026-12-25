@@ -23,6 +23,23 @@ jobs:
     - name: Build
       run: cargo build --verbose
     - name: Clippy
-      run: cargo clippy -- -D warnings
+      run: cargo clippy --all-targets --all-features -- -D warnings
     - name: Run tests
       run: cargo test --verbose
+    - name: Run tests with all features, then none
+      run: cargo test --all-features && cargo test --no-default-features
+    - name: Run tests in release
+      run: cargo test --release
+
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@1.75.0
+      with:
+        targets: thumbv7em-none-eabi
+    - name: Build on the oldest promised Rust, and for bare metal
+      run: |
+        cargo build --locked --all-features
+        cargo build --locked --target thumbv7em-none-eabi
+        cargo build --locked --target thumbv7em-none-eabi --no-default-features

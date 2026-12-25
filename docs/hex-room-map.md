@@ -53,16 +53,12 @@ Two quantities matter, and this crate keeps them distinct and both exact:
 - **The Eisenstein norm** — `a² − ab + b²` of the difference, exposed as
   `norm_distance`. On the standard embedding `z = a + bω` this is the
   *squared Euclidean* distance, the exact integer quantity the field math
-  consumes. It is not the hex distance (the unit `(1,1)` has norm 1; the
-  pair `(1,0)`, `(0,1)` has norm 1 with hex distance 2 between them) — use
-  `distance` for steps, `norm_distance` for the geometry.
+  consumes. It is not the hex distance (`(1,0)` and `(0,1)` are at hex
+  distance 2 and norm distance 3) — use `distance` for steps, `norm_distance`
+  for the geometry.
 
-> **A note on the crate's `E12::hex_distance`.** It uses the axial
-> `(|q|+|r|+|q+r|)/2` formula, which belongs to a different axial neighbor
-> convention: under its own `E12::directions()` it reports the neighbor
-> `(1,1)` at distance 2 and `(3,−2)` at 3. The map deliberately uses the
-> lattice-correct metric above so that adjacency, distance, paths, and disks
-> all agree. Both are exact; only one makes neighbors distance 1.
+`E12::hex_distance` is the same hex distance. (Before 0.4.0 it used a formula
+for a different axial convention and put the neighbor `(1,1)` at distance 2.)
 
 ## The API
 

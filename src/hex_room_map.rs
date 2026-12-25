@@ -45,11 +45,7 @@
 //! every unit step has max-norm 1, and a point with `a ≥ b ≥ 0` is reached in
 //! exactly `a` steps (`b` steps of `(1,1)` plus `a − b` steps of `(1,0)`). The
 //! disk of radius R under this metric contains `3R² + 3R + 1` cells, matching
-//! the crate's [`crate::HexDisk`]. (The crate's `E12::hex_distance` uses the
-//! axial `(|q|+|r|+|q+r|)/2` formula, which belongs to a different axial
-//! neighbor convention and reports its own neighbor `(1,1)` at distance 2 —
-//! inconsistent with `E12::directions()`. This map uses the lattice-correct
-//! metric above so that neighbors are always at distance 1.)
+//! the crate's [`crate::HexDisk`]. `E12::hex_distance` is the same metric.
 //!
 //! [`RoomField::norm_distance`] additionally exposes the Eisenstein norm
 //! `a² − ab + b²` of the difference — the *squared* Euclidean distance on the
@@ -85,35 +81,36 @@ pub fn hex_directions() -> [(i64, i64); 6] {
 /// steps between two cells.
 ///
 /// `d = max(|Δa|, |Δb|, |Δa − Δb|)` — an exact integer, never squared
-/// Euclidean, never a float. Returns `None` only if the difference overflows
+/// Euclidean, never a float. Returns `None` only if a difference overflows
 /// i64 (impossible for any real map).
 #[inline]
 pub fn hex_distance(a: (i64, i64), b: (i64, i64)) -> Option<u64> {
     let da = a.0.checked_sub(b.0)?;
     let db = a.1.checked_sub(b.1)?;
     let ds = da.checked_sub(db)?; // Δa − Δb
-    let dist = da.abs().max(db.abs()).max(ds.abs());
-    Some(dist as u64)
+    Some(
+        da.unsigned_abs()
+            .max(db.unsigned_abs())
+            .max(ds.unsigned_abs()),
+    )
 }
 
 /// The Eisenstein norm of the difference `a − b`: `Δa² − Δa·Δb + Δb²`.
 ///
 /// This is the *squared* Euclidean distance on the standard embedding
 /// `z = a + bω` — the exact integer quantity the elephant's field math
-/// consumes. It is **not** the hex distance (e.g. the unit `(1,1)` has norm 1
-/// but the lattice neighbors `(1,0)` and `(0,1)` at hex distance 2 from each
-/// other are norm 1 too); use [`hex_distance`] for steps. Computed in i128,
-/// so it never overflows.
+/// consumes. It is **not** the hex distance (e.g. `(1,0)` and `(0,1)` are at
+/// hex distance 2 and norm distance 3); use [`hex_distance`] for steps.
+/// Returns `None` if a difference overflows i64 or the result overflows u64.
 #[inline]
 pub fn norm_distance(a: (i64, i64), b: (i64, i64)) -> Option<u64> {
     let da = a.0.checked_sub(b.0)? as i128;
     let db = a.1.checked_sub(b.1)? as i128;
-    let n = da * da - da * db + db * db;
-    if n < 0 || n > u64::MAX as i128 {
-        None
-    } else {
-        Some(n as u64)
-    }
+    let n = da
+        .checked_mul(da)?
+        .checked_sub(da.checked_mul(db)?)?
+        .checked_add(db.checked_mul(db)?)?;
+    u64::try_from(n).ok()
 }
 
 /// The front of a spreading fight — the D₆ direction a region moved along.
@@ -449,10 +446,11 @@ impl HexRoomMap {
         let size = (radius as u128)
             .checked_mul(radius as u128)?
             .checked_mul(3)?
-            .checked_add((3 * radius) as u128)?
+            .checked_add(3 * radius as u128)?
             .checked_add(1)?;
         let size = usize::try_from(size).ok()?;
-        let mut out = Vec::with_capacity(size);
+        let mut out = Vec::new();
+        out.try_reserve_exact(size).ok()?;
         for da in -r..=r {
             for db in -r..=r {
                 let p = (center.0.checked_add(da)?, center.1.checked_add(db)?);
@@ -590,7 +588,7 @@ impl HexRoomMap {
         let mut best: Vec<(i64, i64)> = Vec::new();
         let mut seen: BTreeSet<(i64, i64)> = BTreeSet::new();
         for (&coord, field) in self.fields.iter() {
-            if field.panic < threshold || seen.contains(&coord) {
+            if field.panic.is_nan() || field.panic < threshold || seen.contains(&coord) {
                 continue;
             }
             let mut comp: Vec<(i64, i64)> = Vec::new();
@@ -614,6 +612,7 @@ impl HexRoomMap {
                     }
                 }
             }
+            comp.sort_unstable();
             if comp.len() > best.len() {
                 best = comp;
             }
