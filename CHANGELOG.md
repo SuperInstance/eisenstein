@@ -25,6 +25,8 @@ Several results change, because the old ones were wrong.
   one of each unit multiple; it returns all of them.
 - `from_norm` missed solutions above about 46,340 and took seconds to fail.
 - The `std` feature did not compile.
+- The crate did not build for `thumbv7em-none-eabi` on Rust 1.75, the oldest
+  version it named: `f64::abs` is not in `core` there.
 - A room with NaN panic could ring. Ring coordinates were not in the documented
   order.
 - `norm_distance`, `hex_distance` and `region` could panic on extreme input.

@@ -69,6 +69,11 @@ use core::fmt;
 #[cfg(feature = "snap")]
 mod float {
     #[inline(always)]
+    pub fn abs(x: f64) -> f64 {
+        libm::fabs(x)
+    }
+
+    #[inline(always)]
     pub fn cos(x: f64) -> f64 {
         libm::cos(x)
     }
@@ -675,7 +680,7 @@ impl E12 {
         let y = z.b as f64 * 0.8660254037844386; // √3/2
         let point_angle = float::atan2(y, x);
         let target_angle = float::atan2(sin, cos);
-        let mut diff = (point_angle - target_angle).abs();
+        let mut diff = float::abs(point_angle - target_angle);
         if diff > consts::PI {
             diff = 2.0 * consts::PI - diff;
         }

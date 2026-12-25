@@ -575,7 +575,8 @@ impl HexRoomMap {
         let quiet = threshold.is_nan()
             || threshold < 0.0
             || map_field.is_nan()
-            || map_field.abs() < threshold
+            // f64::abs is not in `core` before Rust 1.84.
+            || (map_field < threshold && map_field > -threshold)
             || self.fields.is_empty();
         if quiet {
             // The band went quiet: the montage ends here. Forget the last
