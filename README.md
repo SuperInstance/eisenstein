@@ -10,29 +10,29 @@
 **Related:** eisenstein-c, eisenstein-wasm, eisenstein-bench
 
 
-**Exact hexagonal coordinates. No floating point. No drift. No dependencies.**
+**Exact hexagonal coordinates. No floating point. No drift.**
 
 ![The lattice room at night — brass rings on navy, each cell an exact integer](assets/images/gallery-eisenstein.jpg)
 
-`#![no_std]`. Zero dependencies. Zero unsafe code. Exact integer arithmetic for hexagonal lattices through Eisenstein integers — `a + bω` where `ω = (-1 + √-3)/2`. The norm `a² - ab + b²` is always an integer. No floating point, no rounding, no drift. This is the algebra of the hexagonal lattice, and it's exact all the way down.
+`#![no_std]`. Zero unsafe code. Zero dependencies without default features. Exact integer arithmetic for hexagonal lattices through Eisenstein integers — `a + bω` where `ω = (-1 + √-3)/2`. The norm `a² - ab + b²` is always an integer. No floating point, no rounding, no drift. This is the algebra of the hexagonal lattice, and it's exact all the way down. The one exception is angle snapping, which starts from a float. Coordinates are `i32`: an operation whose result does not fit panics instead of wrapping.
 
-If you're building anything on a hex grid — games, simulations, sensor networks, safety-critical systems — this is where you start. The D₆ symmetry group is baked into the type system. Six Eisenstein units map to six hex neighbors. No lookup tables. No trigonometry. The math does the work.
+If you're building anything on a hex grid — games, simulations, sensor networks, safety-critical systems — this is where you start. The D₆ symmetry group is built in. Six Eisenstein units map to six hex neighbors. No lookup tables. No trigonometry. The math does the work.
 
 ## Why this exists
 
 Floating-point hex arithmetic accumulates drift. Rotate a hex coordinate ten thousand times and your position is wrong. Not "close enough" — wrong. In a constraint system, that kills you. In a lockstep multiplayer game, it desyncs you. In a DO-178C safety-critical system, it grounds the aircraft.
 
-Eisenstein integers solve this completely. The ring `Z[ω]` is the natural coordinate system for hexagonal lattices — the same way Gaussian integers are natural for square grids. Norm multiplicativity (`‖z₁·z₂‖ = ‖z₁‖·‖z₂‖`) gives you exact integer constraint propagation. The D₆ Weyl group of A₂ gives you sixfold rotational symmetry for free. And Eisenstein triples are ~6.8× denser than Pythagorean triples — 59,841 versus 10,428 at the same bound — so you find more solutions with less searching.
+Eisenstein integers solve this completely. The ring `Z[ω]` is the natural coordinate system for hexagonal lattices — the same way Gaussian integers are natural for square grids. Norm multiplicativity (`‖z₁·z₂‖ = ‖z₁‖·‖z₂‖`) gives you exact integer constraint propagation. The six units give you sixfold rotational symmetry for free. And Eisenstein triples are more common than Pythagorean triples — 274 primitive ones versus 158 with c ≤ 1000 and a > b > 0 — so you find about 1.7 times as many solutions.
 
 This crate compiles on rustc 1.75.0+, runs on bare metal, and doesn't pull in a single dependency unless you enable the optional angle-snapping feature.
 
 ## What's inside
 
-**`E12`** — the core Eisenstein integer type. Construct from `(a, b)`, get norm, multiplication, hex distance, and all six D₆ rotations. Each coordinate is an `i32` — 4 bytes, 26 bits of headroom at radius 4096.
+**`E12`** — the core Eisenstein integer type. Construct from `(a, b)`, get norm, multiplication, hex distance, and all six D₆ rotations. Each coordinate is an `i32` — 4 bytes. `norm` and `hex_distance` never overflow.
 
-**`HexDisk`** — bounded hexagonal region of radius R. Contains `3R² + 3R + 1` vertices, accessible through iteration. A radius-36 disk gives you 3,997 vertices and 11,082 edges.
+**`HexDisk`** — bounded hexagonal region of radius R. Contains `3R² + 3R + 1` vertices, accessible through iteration. A radius-36 disk gives you 3,997 vertices and 11,772 edges.
 
-**`EisensteinTriple`** — parametric generator `(m²-n², 2mn-n², m²-mn+n²)`. Produces Eisenstein integer triples with guaranteed norm multiplicativity. D₆ Weyl orbit invariance holds for all parameters.
+**`EisensteinTriple`** — triples with `a² - ab + b² = c²`. Find one for a given `c²`, list all up to a bound, or generate primitive ones.
 
 **Angle snapping** — optional feature (`snap`). Snap floating-point angles to exact Eisenstein directions. Requires `libm` (still `no_std` compatible).
 
@@ -45,11 +45,11 @@ hexes. See [docs/hex-room-map.md](docs/hex-room-map.md).
 
 ## Install
 
-Add to `Cargo.toml` (the crate is `eisenstein`, version `0.3.1`, rustc 1.75+):
+Add to `Cargo.toml` (the crate is `eisenstein`, version `0.4.0`, rustc 1.75+):
 
 ```toml
 [dependencies]
-eisenstein = "0.3"
+eisenstein = "0.4"
 ```
 
 Default features include `snap` (angle snapping, pulls in `libm`). For the
@@ -57,7 +57,7 @@ leanest build on bare metal, disable it:
 
 ```toml
 [dependencies]
-eisenstein = { version = "0.3", default-features = false }
+eisenstein = { version = "0.4", default-features = false }
 ```
 
 Features:
@@ -87,34 +87,35 @@ let z = E12::new(-5, 3);
 assert_eq!(z.norm(), 49); // a²-ab+b² = 25+15+9 = 49
 
 // Hex disk of radius 5
-let disk = HexDisk::new(5);
-assert_eq!(disk.vertex_count(), 91); // 3·25+3·5+1
+let disk = HexDisk::radius(5);
+assert_eq!(disk.count(), 91); // 3·25+3·5+1
 
-// Parametric triple: m=7, n=4
-let t = EisensteinTriple::new(7, 4);
-assert_eq!(t.c(), 37); // m²-mn+n² = 49-28+16 = 37
+// A triple: 8² - 8·3 + 3² = 49 = 7²
+let t = EisensteinTriple::new(8, 3, 7);
+assert_eq!(t.norm(), 49);
 
 // The D₆ units are the six hex neighbors
-for n in E12::new(1, 0).neighbors() {
+for n in E12::new(0, 0).neighbors() {
     assert_eq!(n.norm(), 1);
 }
 ```
 
 ## Verified properties
 
-Every property listed here has been verified through multiple methods — unit tests, property-based fuzzing with millions of random inputs, and independent Python cross-checks.
+What `cargo test` checks:
 
-| Property | Method | Result |
-|----------|--------|--------|
-| Norm multiplicativity | 10,000 random multiplications | Zero drift |
-| D₆ Weyl invariance | All 6 rotations preserve norm | Verified |
-| Multiplication closure | Independent Python verification (210/210) | 100% |
-| Parametric form validity | All m,n up to 9 | Verified |
-| Laman redundancy (2D) | Asymptotic analysis | → 1.5× as V → ∞ |
-| Laman redundancy (3D FCC) | Asymptotic analysis | → 2.0× as V → ∞ |
-| O(V) holonomy check | Benchmarked | ~0.0009ms/vertex constant |
+| Property | How |
+|----------|-----|
+| Norm multiplicativity | Exhaustive over a small range, and 10,000 pseudo-random triples |
+| Hex distance and disks | Against breadth-first search over neighbors |
+| D₆ rotations | Norm preserved; each step is 60° |
+| Operators near the `i32` limits | Against 128-bit arithmetic: right answer or panic |
+| Angle snapping | Against every point of norm ≤ 100, at 3,600 angles |
 
-For the exhaustive fuzzing results, see [eisenstein-fuzz](https://github.com/SuperInstance/eisenstein-fuzz). For benchmarks on your own hardware, see [eisenstein-bench](https://github.com/SuperInstance/eisenstein-bench).
+Before 0.4.0, `hex_distance` and `HexDisk` were wrong: two of the six
+neighbors counted as two steps away. See the [changelog](CHANGELOG.md).
+
+For more fuzzing, see [eisenstein-fuzz](https://github.com/SuperInstance/eisenstein-fuzz). For benchmarks on your own hardware, see [eisenstein-bench](https://github.com/SuperInstance/eisenstein-bench).
 
 ## The MUD as a lattice
 
@@ -165,7 +166,7 @@ python3 -m pytest bridge/ -v
 
 - Hex grid constraint propagation for games and simulations
 - Sensor fusion on hexagonal topologies
-- Safety-critical integer-only constraint checking (DO-178C compatible)
+- Integer-only constraint checking (this crate has no DO-178C certification)
 - Lattice-based cryptography with structured lattices
 - Compressed sensing on hexagonal sampling grids
 

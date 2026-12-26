@@ -139,13 +139,9 @@ mod tests {
     fn test_hex_distance_to_neighbor() {
         let z = E12::new(0, 0);
         let neighbors = z.neighbors();
-        // All neighbors are origin + a unit direction
-        // hex_distance for Eisenstein coords uses (|a|+|b|+|a+b|)/2
-        // The six directions have varying hex distances
+        // All neighbors are origin + a unit direction, one step away.
         for n in &neighbors {
-            let d = z.hex_distance_to(*n);
-            assert!(d >= 1, "Neighbor should be at distance >= 1");
-            assert!(d <= 2, "Neighbor should be at distance <= 2");
+            assert_eq!(z.hex_distance_to(*n), 1);
         }
     }
 

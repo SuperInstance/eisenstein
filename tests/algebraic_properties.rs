@@ -360,7 +360,7 @@ mod d6_symmetry_properties {
         // rot60(rot60(z)) == rot120(z)
         let test_points = vec![E12::new(3, 1), E12::new(7, -2), E12::new(0, 5)];
         for &z in &test_points {
-            let rot60 = |p: E12| E12::new(-p.b(), p.a() - p.b());
+            let rot60 = |p: E12| E12::new(p.a() - p.b(), p.a());
             let double = rot60(rot60(z));
             let rots = z.d6_rotations();
             // rots[2] is 120° rotation
@@ -581,25 +581,13 @@ mod hex_disk_geometry {
 
     #[test]
     fn disk_is_symmetric_under_d6() {
-        // D₆ rotations preserve the Eisenstein norm, but the hex_distance
-        // formula (|a|+|b|+|a+b|)/2 is NOT invariant under all 6 rotations
-        // in this axial coordinate convention. This is because the axial
-        // system breaks the full D₆ symmetry — the third cube coordinate
-        // s = -a - b is implicitly handled.
-        //
-        // What IS true: the norm is D₆ invariant, and negation (180°) preserves
-        // the disk.
+        // All six rotations keep a point inside the disk.
         let disk = HexDisk::radius(5);
 
-        // Negation preserves the disk
         for p in disk.iter() {
-            let neg = E12::new(-p.a(), -p.b());
-            assert!(
-                disk.contains(&neg),
-                "Negation {} of {} not in disk(5)",
-                neg,
-                p
-            );
+            for r in &p.d6_rotations() {
+                assert!(disk.contains(r), "{} of {} not in disk(5)", r, p);
+            }
         }
 
         // All D₆ rotations preserve the norm

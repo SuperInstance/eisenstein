@@ -107,17 +107,9 @@ mod tests {
             m.distance((0, 0), (6, 4)),
             "translation invariance"
         );
-        // The map's distance is the lattice-correct one. The crate's own
-        // E12::hex_distance uses the axial (|q|+|r|+|q+r|)/2 convention,
-        // which reports its own neighbor (1,1) at distance 2 and (3,-2) at 3
-        // — inconsistent with E12::directions(). The map metric reports the
-        // true step counts: neighbors at 1, (3,-2) at max(3,2,5) = 5.
+        // The map and E12 use the same metric.
         assert_eq!(m.distance((0, 0), (3, -2)), Some(5));
-        assert_eq!(
-            E12::new(3, -2).hex_distance_to(E12::new(0, 0)),
-            3,
-            "crate axial convention"
-        );
+        assert_eq!(E12::new(3, -2).hex_distance_to(E12::new(0, 0)), 5);
     }
 
     #[test]

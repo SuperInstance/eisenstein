@@ -213,15 +213,16 @@ def deadband_ring(fields: Dict[Tuple[int, int], object], map_field: float,
     function is stateless, so the montage's two frames are given explicitly)
     and the ring carries a `front` — the D₆ unit the region moved along.
     """
-    if threshold < 0 or abs(map_field) < threshold:
+    # "not >=" so that a NaN field or threshold stays quiet.
+    if threshold < 0 or not abs(map_field) >= threshold:
         return None
     if not fields:
         return None
 
     best: List[Tuple[int, int]] = []
     seen = set()
-    for coord, field in fields.items():
-        if _panic(field) < threshold or coord in seen:
+    for coord, field in sorted(fields.items()):
+        if not _panic(field) >= threshold or coord in seen:
             continue
         comp = []
         stack = [coord]
@@ -236,10 +237,11 @@ def deadband_ring(fields: Dict[Tuple[int, int], object], map_field: float,
                 if f is not None and _panic(f) >= threshold:
                     seen.add(n)
                     stack.append(n)
+        comp.sort()
         if len(comp) > len(best):
             best = comp
 
-    coords = best or list(fields.keys())
+    coords = best or sorted(fields.keys())
     return {
         "coords": coords,
         "center": coords[0],
