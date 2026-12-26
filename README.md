@@ -45,36 +45,8 @@ hexes. See [docs/hex-room-map.md](docs/hex-room-map.md).
 
 ## Install
 
-Add to `Cargo.toml` (the crate is `eisenstein`, version `0.4.0`, rustc 1.75+):
-
-```toml
-[dependencies]
-eisenstein = "0.4"
-```
-
-Default features include `snap` (angle snapping, pulls in `libm`). For the
-leanest build on bare metal, disable it:
-
-```toml
-[dependencies]
-eisenstein = { version = "0.4", default-features = false }
-```
-
-Features:
-
-| Feature | Default | What it does |
-|---------|---------|--------------|
-| `snap` | ✅ | `E12::snap_from_angle` — snap float angles to exact Eisenstein directions (needs `libm`, still `no_std`) |
-| `std` | ❌ | enable the `std` feature for `std::error::Error` on error types |
-
-Build, test, and verify the no-dependency guarantee:
-
-```sh
-cargo build                               # default features
-cargo build --no-default-features         # truly zero deps (no libm)
-cargo test                                # unit + integration tests
-cargo test --no-default-features          # and without snap
-cargo build --target thumbv7em-none-eabi  # cross-compile for bare metal
+```bash
+cargo add eisenstein@0.4.1
 ```
 
 ## Quick start
@@ -231,3 +203,16 @@ ports: `eisenstein-c`, `eisenstein-wasm`, `eisenstein-bench`. In the
 fleet picture this is the *chart* — terrain renders the rooms, the
 elephant reads their warmth, and eisenstein decides which rooms are
 neighbors, so it decides which collisions exist to be read.
+
+**Latest release:** [0.4.1](https://docs.rs/eisenstein/0.4.1) · [source](https://github.com/SuperInstance/eisenstein) · [changelog](https://github.com/SuperInstance/eisenstein/blob/main/CHANGELOG.md)
+
+## Version history
+
+| Version | Released | What changed |
+|---|---|---|
+| 0.4.1 | 2026-12-25 | Licence: MIT, everywhere and only MIT. Visitor-facing README. |
+| 0.3.1 | 2026-05-07 | See the changelog. |
+| 0.3.0 | 2026-05-07 | See the changelog. |
+| 0.2.0 | 2026-05-07 | See the changelog. |
+| 0.1.1 | 2026-05-07 | See the changelog. |
+| 0.1.0 | 2026-05-07 | See the changelog. |
