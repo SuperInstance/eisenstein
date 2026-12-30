@@ -8,6 +8,8 @@ categories = ["mathematics", "embedded", "no-std"]
 description = "Zero-drift hexagonal lattice constraints via Eisenstein integers — exact arithmetic for safety-critical systems"
 license = "MIT"
 repository = "https://github.com/SuperInstance/eisenstein"
+documentation = "https://docs.rs/eisenstein"
+homepage = "https://crates.io/crates/eisenstein"
 
 [dependencies]
 libm = { version = "0.2", default-features = false, optional = true }

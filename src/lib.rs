@@ -35,6 +35,8 @@
 //!
 //! - `snap` (default) — enables [`E12::snap_from_angle()`] and
 //!   [`HexDisk::snap_direction()`]. Adds `libm` dependency for trig functions.
+//!   It is on by default, so the default build pulls `libm`; a build with no
+//!   dependency at all needs `default-features = false`.
 //! - `std` — enables `std` support. Without it, `no_std` compatible.
 //!
 //! # Quick example
@@ -179,7 +181,13 @@ impl E12 {
         (i128::from(self.a), i128::from(self.b))
     }
 
-    /// Create from axial hex coordinates (q, r).
+    /// Create from hex coordinates `(q, r)`.
+    ///
+    /// These are this crate's own coefficients: the point is `q + rω` in
+    /// Eisenstein coordinates, not the common axial `(q, r)` layout — here the
+    /// six neighbours are ±(1, 0), ±(0, 1) and ±(1, 1), and
+    /// [`E12::hex_distance`] is `max(|a|, |b|, |a - b|)`. This is an alias for
+    /// [`E12::new`].
     #[inline]
     pub const fn from_axial(q: i32, r: i32) -> Self {
         Self::new(q, r)
@@ -425,7 +433,14 @@ impl EisensteinTriple {
 
     /// Find (a, b) such that a² - ab + b² = target, where `target` is a
     /// non-zero perfect square c². Returns the solution with the smallest `a`,
-    /// then the smallest `b`, with a >= b >= 0.
+    /// then the smallest `b`, with a >= b >= 0. For example, `from_norm(49)`
+    /// gives the triple `(7, 0, 7)`, since 7² - 7·0 + 0² = 49.
+    ///
+    /// ```
+    /// # use eisenstein::EisensteinTriple;
+    /// let t = EisensteinTriple::from_norm(49).unwrap();
+    /// assert_eq!((t.a(), t.b(), t.c()), (7, 0, 7));
+    /// ```
     pub fn from_norm(target: u32) -> Option<Self> {
         let c = int_sqrt_u128(u128::from(target));
         if c == 0 || c * c != u128::from(target) {
@@ -653,6 +668,11 @@ impl E12 {
     /// Of all E12 with norm 1 to 100, returns the one whose argument is closest
     /// to θ; of several in the same direction, the one with the smallest norm.
     /// Returns 0 if θ is not finite.
+    ///
+    /// The result is a *direction*, not a unit vector: its magnitude is the
+    /// norm of the winning candidate (norm ≤ 100) — `snap_from_angle(π/2)` is
+    /// `(1, 2)`, of norm 3. For a unit direction take the closest of
+    /// [`E12::directions()`] instead.
     ///
     /// ```
     /// # use eisenstein::E12;

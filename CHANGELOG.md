@@ -1,9 +1,69 @@
+# Changelog
+
+## 0.4.2 — 2026-12-30
+
+Documentation and packaging only: **no API change, no behaviour change, no
+new dependency, no `unsafe`**. The published 0.4.1 source was already
+rustfmt- and clippy-clean, so this release carries no mechanical code
+changes.
+
+### Fixed
+
+- **The README's two images resolve now.** The README referenced its
+  pictures by relative path (`assets/images/…`), which cannot resolve
+  where the README is rendered as a crate page rather than inside the
+  package. The links now point at the repository's raw files, which answer
+  200 [measured]. The images are not placeholders: both ship inside the
+  published 0.4.1 package — `assets/images/gallery-eisenstein.jpg`
+  (270,677 B, a 1024×1024 JPEG) and `assets/images/hex-room-map.png`
+  (1,111,278 B, an 832×832 PNG) — and both decode as real images
+  [proved]. The earlier audit note that the assets directory shipped
+  empty does not hold for 0.4.1.
+- **`snap_from_angle` states its magnitude.** The rustdoc and the README
+  now say that the snapped point is a *direction*, not a unit vector: its
+  magnitude is the norm of the winning candidate (norm ≤ 100), e.g.
+  `snap_from_angle(π/2)` is `(1, 2)`, of norm 3. For a unit direction
+  take the closest of `E12::directions()`.
+- **The coordinate convention is stated.** `E12::from_axial(q, r)` is an
+  alias for `E12::new(q, r)` and is *not* the common axial `(q, r)`
+  layout: here the point is `q + rω`, the six neighbours are ±(1, 0),
+  ±(0, 1) and ±(1, 1), and `hex_distance` is `max(|a|, |b|, |a - b|)`.
+  The rustdoc says so now. The convention itself is unchanged (ob-05 F11 is
+  a documentation fix, not a behaviour fix).
+- **The dangling `[workspace]` table is gone.** The published manifest
+  ended with an empty `[workspace]` section with no members; the manifest
+  shipped in this release has none.
+
+### Added
+
+- `documentation = "https://docs.rs/eisenstein"` and `homepage` in the
+  manifest, so crates.io shows the API docs instead of
+  `documentation: None`.
+- `from_norm` carries a worked example: `from_norm(49)` gives the triple
+  `(7, 0, 7)`, which is what the documented order (smallest `a`, then
+  smallest `b`, with `a >= b >= 0`) gives. The order and the numbers are
+  unchanged (ob-05 F10 is by design).
+
+### Documentation
+
+- **ob-05 F12 — the `snap` feature's dependency is stated.** `snap` is on
+  by default, so the default build pulls `libm`; `default-features =
+  false` gives a build with no dependency at all. The crate-level docs and
+  the README now say this. The default itself is unchanged (ob-05 F12 is
+  by design).
+- The README's install line, the "Latest release" link and the version
+  history table now name 0.4.2.
+
+### Compatibility
+
+- **No public API break.** Every type, function and number is unchanged:
+  `E12`, `HexDisk`, `EisensteinTriple` and `HexRoomMap` keep their
+  signatures and their results.
+
 ## 0.4.1
 
 - Licence: MIT, everywhere and only MIT.
 - Visitor-facing README: install, latest release, version history.
-
-# Changelog
 
 ## 0.4.0
 

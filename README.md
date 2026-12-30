@@ -12,7 +12,7 @@
 
 **Exact hexagonal coordinates. No floating point. No drift.**
 
-![The lattice room at night — brass rings on navy, each cell an exact integer](assets/images/gallery-eisenstein.jpg)
+![The lattice room at night — brass rings on navy, each cell an exact integer](https://raw.githubusercontent.com/SuperInstance/eisenstein/main/assets/images/gallery-eisenstein.jpg)
 
 `#![no_std]`. Zero unsafe code. Zero dependencies without default features. Exact integer arithmetic for hexagonal lattices through Eisenstein integers — `a + bω` where `ω = (-1 + √-3)/2`. The norm `a² - ab + b²` is always an integer. No floating point, no rounding, no drift. This is the algebra of the hexagonal lattice, and it's exact all the way down. The one exception is angle snapping, which starts from a float. Coordinates are `i32`: an operation whose result does not fit panics instead of wrapping.
 
@@ -24,17 +24,17 @@ Floating-point hex arithmetic accumulates drift. Rotate a hex coordinate ten tho
 
 Eisenstein integers solve this completely. The ring `Z[ω]` is the natural coordinate system for hexagonal lattices — the same way Gaussian integers are natural for square grids. Norm multiplicativity (`‖z₁·z₂‖ = ‖z₁‖·‖z₂‖`) gives you exact integer constraint propagation. The six units give you sixfold rotational symmetry for free. And Eisenstein triples are more common than Pythagorean triples — 274 primitive ones versus 158 with c ≤ 1000 and a > b > 0 — so you find about 1.7 times as many solutions.
 
-This crate compiles on rustc 1.75.0+, runs on bare metal, and doesn't pull in a single dependency unless you enable the optional angle-snapping feature.
+This crate compiles on rustc 1.75.0+, runs on bare metal, and pulls in no dependency unless the optional angle-snapping feature is enabled — and that feature is on by default, so a dependency-free build needs `default-features = false`.
 
 ## What's inside
 
-**`E12`** — the core Eisenstein integer type. Construct from `(a, b)`, get norm, multiplication, hex distance, and all six D₆ rotations. Each coordinate is an `i32` — 4 bytes. `norm` and `hex_distance` never overflow.
+**`E12`** — the core Eisenstein integer type. Construct from `(a, b)`, get norm, multiplication, hex distance, and all six D₆ rotations. Each coordinate is an `i32` — 4 bytes. `norm` and `hex_distance` never overflow. The coordinates are this crate's own: the point is `a + bω`, the six neighbours are ±(1, 0), ±(0, 1) and ±(1, 1), and `hex_distance` is `max(|a|, |b|, |a - b|)`. `E12::from_axial(q, r)` is an alias for `E12::new(q, r)` — it is *not* the common axial `(q, r)` layout.
 
 **`HexDisk`** — bounded hexagonal region of radius R. Contains `3R² + 3R + 1` vertices, accessible through iteration. A radius-36 disk gives you 3,997 vertices and 11,772 edges.
 
 **`EisensteinTriple`** — triples with `a² - ab + b² = c²`. Find one for a given `c²`, list all up to a bound, or generate primitive ones.
 
-**Angle snapping** — optional feature (`snap`). Snap floating-point angles to exact Eisenstein directions. Requires `libm` (still `no_std` compatible).
+**Angle snapping** — optional feature (`snap`, on by default). Snap floating-point angles to exact Eisenstein directions. Requires `libm` (still `no_std` compatible); use `default-features = false` for a build with no dependency at all. The snapped point keeps the magnitude of the closest candidate (norm ≤ 100), so it is a *direction*, not a unit vector — `E12::snap_from_angle(π/2)` is `(1, 2)`, of norm 3. For a unit direction take the closest of `E12::directions()`.
 
 **`HexRoomMap`** — the MUD as an Eisenstein lattice. Rooms placed at hex
 coordinates, six D₆ neighbors per hex, true hex distance, hex-BFS paths,
@@ -46,7 +46,7 @@ hexes. See [docs/hex-room-map.md](docs/hex-room-map.md).
 ## Install
 
 ```bash
-cargo add eisenstein@0.4.1
+cargo add eisenstein@0.4.2
 ```
 
 ## Quick start
@@ -112,7 +112,7 @@ graph LR
     I -->|yes| K[⚡ Ring naming<br/>the region + its D₆ front]
 ```
 
-![Hex room map — the honeycomb city](assets/images/hex-room-map.png)
+![Hex room map — the honeycomb city](https://raw.githubusercontent.com/SuperInstance/eisenstein/main/assets/images/hex-room-map.png)
 
 A room catches fire in the Alley; its field crosses the band; the ring names
 the connected region the panic has reached, and the elephant's real dials
@@ -204,12 +204,13 @@ fleet picture this is the *chart* — terrain renders the rooms, the
 elephant reads their warmth, and eisenstein decides which rooms are
 neighbors, so it decides which collisions exist to be read.
 
-**Latest release:** [0.4.1](https://docs.rs/eisenstein/0.4.1) · [source](https://github.com/SuperInstance/eisenstein) · [changelog](https://github.com/SuperInstance/eisenstein/blob/main/CHANGELOG.md)
+**Latest release:** [0.4.2](https://docs.rs/eisenstein/0.4.2) · [source](https://github.com/SuperInstance/eisenstein) · [changelog](https://github.com/SuperInstance/eisenstein/blob/main/CHANGELOG.md)
 
 ## Version history
 
 | Version | Released | What changed |
 |---|---|---|
+| 0.4.2 | 2026-12-30 | Documentation and packaging fixes; no API change. |
 | 0.4.1 | 2026-12-25 | Licence: MIT, everywhere and only MIT. Visitor-facing README. |
 | 0.3.1 | 2026-05-07 | See the changelog. |
 | 0.3.0 | 2026-05-07 | See the changelog. |
